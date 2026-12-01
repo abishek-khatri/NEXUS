@@ -13,136 +13,194 @@ func main() {
 	const appName = "NEXUS"
 	const version = "1.0.0"
 
-	isRunning := true
 	totalTasks := 0
 	status := "Online"
 
 	reader := bufio.NewReader(os.Stdin)
 
-	// NEXUS startup screen
+	showWelcome(appName, version)
+
+	username, err := getUsername(reader)
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	dailyLimit, err := getDailyLimit(reader)
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Println("\nWelcome to NEXUS,", username)
+	fmt.Println("Your daily limit:", dailyLimit)
+
+	// Main application loop
+
+	for {
+
+		showMenu()
+
+		choice, err := getChoice(reader)
+		if err != nil {
+			fmt.Println("Error:", err)
+			return
+		}
+
+		switch choice {
+
+		case "1":
+			showSystemStatus(appName, version, status, totalTasks)
+
+		case "2":
+			showTaskSummary(totalTasks, dailyLimit)
+
+		case "3":
+			showDailyCapacity(totalTasks, dailyLimit)
+
+		case "4":
+			fmt.Println("Shutting down NEXUS...")
+			fmt.Println("Goodbye,", username)
+			return
+
+		default:
+			fmt.Println("Invalid choice. Try again.")
+
+		}
+	}
+}
+
+// Display welcome screen
+
+func showWelcome(appName string, version string) {
 
 	fmt.Println("===============================")
 	fmt.Println("         ", appName)
 	fmt.Println("   PERSONAL COMMAND CENTER")
 	fmt.Println("===============================")
-
-	fmt.Println("Is Running:", isRunning)
-	fmt.Println("Total Tasks:", totalTasks)
-	fmt.Println("Status:", status)
 	fmt.Println("Version:", version)
-
 	fmt.Println("===============================")
 
-	// Get username
+}
 
-	fmt.Print("\nEnter your name: ")
+// Get username
 
-	inputName, err := reader.ReadString('\n')
+func getUsername(reader *bufio.Reader) (string, error) {
 
+	fmt.Print("Enter your name: ")
+
+	input, err := reader.ReadString('\n')
 	if err != nil {
-		fmt.Println("Error reading name:", err)
-		return
+		return "", err
 	}
 
-	username := strings.TrimSpace(inputName)
+	username := strings.TrimSpace(input)
 
-	// Get daily task limit
+	return username, nil
 
-	fmt.Print("\nEnter your daily limit: ")
+}
 
-	inputLimit, err := reader.ReadString('\n')
+// Get daily task limit
 
+func getDailyLimit(reader *bufio.Reader) (int, error) {
+
+	fmt.Print("Enter your daily task limit: ")
+
+	input, err := reader.ReadString('\n')
 	if err != nil {
-		fmt.Println("Error reading task limit:", err)
-		return
+		return 0, err
 	}
 
-	inputLimit = strings.TrimSpace(inputLimit)
+	input = strings.TrimSpace(input)
 
-	limit, err := strconv.Atoi(inputLimit)
-
-	if err != nil || limit < 0 {
-		fmt.Println("Invalid task limit. Please enter a non-negative number.")
-		return
+	limit, err := strconv.Atoi(input)
+	if err != nil {
+		return 0, fmt.Errorf("please enter a valid number")
 	}
 
-	fmt.Println("\nWelcome to NEXUS,", username)
-	fmt.Println("Your daily task limit is:", limit)
-	fmt.Println("========== NEXUS IS READY ==========")
-
-	// Main Application Loop
-
-	for {
-
-		fmt.Println("\n================================")
-		fmt.Println("          NEXUS MENU")
-		fmt.Println("================================")
-
-		fmt.Println("1. View system status")
-		fmt.Println("2. View task summary")
-		fmt.Println("3. Exit")
-		fmt.Println("4. View daily capacity")
-
-		fmt.Print("\nEnter your choice (1-4): ")
-
-		choice, err := reader.ReadString('\n')
-
-		if err != nil {
-			fmt.Println("Error reading choice:", err)
-			return
-		}
-
-		choice = strings.TrimSpace(choice)
-
-		switch choice {
-
-		case "1":
-
-			fmt.Println("\n========== SYSTEM STATUS ==========")
-
-			fmt.Println("Application:", appName)
-			fmt.Println("Is Running:", isRunning)
-			fmt.Println("Total Tasks:", totalTasks)
-			fmt.Println("Status:", status)
-			fmt.Println("Version:", version)
-
-		case "2":
-
-			fmt.Println("\n========== TASK SUMMARY ==========")
-
-			fmt.Println("Total Tasks:", totalTasks)
-			fmt.Println("Daily Task Limit:", limit)
-			fmt.Println("Remaining Tasks:", limit-totalTasks)
-
-		case "3":
-
-			fmt.Println("\nShutting down NEXUS...")
-
-			isRunning = false
-
-			fmt.Println("Goodbye,", username)
-			return
-
-		case "4":
-
-			remainingCapacity := limit - totalTasks
-
-			fmt.Println("\n========== DAILY CAPACITY ==========")
-
-			fmt.Println("Daily Limit:", limit)
-			fmt.Println("Tasks Created:", totalTasks)
-			fmt.Println("Remaining Capacity:", remainingCapacity)
-
-			if remainingCapacity == 0 {
-				fmt.Println("You have reached your daily task limit!")
-			} else {
-				fmt.Println("You can create", remainingCapacity, "more tasks.")
-			}
-
-		default:
-
-			fmt.Println("\nInvalid choice. Please try again.")
-
-		}
+	if limit < 0 {
+		return 0, fmt.Errorf("task limit cannot be negative")
 	}
+
+	return limit, nil
+
+}
+
+// Display menu
+
+func showMenu() {
+
+	fmt.Println("\n========== NEXUS MENU ==========")
+	fmt.Println("1. View system status")
+	fmt.Println("2. View task summary")
+	fmt.Println("3. View daily capacity")
+	fmt.Println("4. Exit")
+
+}
+
+// Read menu choice
+
+func getChoice(reader *bufio.Reader) (string, error) {
+
+	fmt.Print("Enter your choice: ")
+
+	choice, err := reader.ReadString('\n')
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(choice), nil
+
+}
+
+// Display system status
+
+func showSystemStatus(appName string, version string, status string, totalTasks int) {
+
+	fmt.Println("\n========== SYSTEM STATUS ==========")
+	fmt.Println("Application:", appName)
+	fmt.Println("Version:", version)
+	fmt.Println("Status:", status)
+	fmt.Println("Total Tasks:", totalTasks)
+
+}
+
+// Display task summary
+
+func showTaskSummary(totalTasks int, dailyLimit int) {
+
+	remaining := calculateRemaining(dailyLimit, totalTasks)
+
+	fmt.Println("\n========== TASK SUMMARY ==========")
+	fmt.Println("Total Tasks:", totalTasks)
+	fmt.Println("Daily Limit:", dailyLimit)
+	fmt.Println("Remaining Tasks:", remaining)
+
+}
+
+// Display daily capacity
+
+func showDailyCapacity(totalTasks int, dailyLimit int) {
+
+	remaining := calculateRemaining(dailyLimit, totalTasks)
+
+	fmt.Println("\n========== DAILY CAPACITY ==========")
+	fmt.Println("Daily Limit:", dailyLimit)
+	fmt.Println("Tasks Created:", totalTasks)
+	fmt.Println("Remaining Capacity:", remaining)
+
+	if remaining == 0 {
+		fmt.Println("You have reached your daily task limit!")
+	} else {
+		fmt.Println("You can create", remaining, "more tasks.")
+	}
+
+}
+
+// Calculate remaining capacity
+
+func calculateRemaining(limit int, total int) int {
+
+	return limit - total
+
 }
