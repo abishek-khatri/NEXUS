@@ -32,8 +32,7 @@ func main() {
 		return
 	}
 
-	fmt.Println("\nWelcome to NEXUS,", username)
-	fmt.Println("Your daily limit:", dailyLimit)
+	showTaskGreeting(username, dailyLimit)
 
 	// Main application loop
 
@@ -195,6 +194,17 @@ func showDailyCapacity(totalTasks int, dailyLimit int) {
 		fmt.Println("You can create", remaining, "more tasks.")
 	}
 
+}
+
+func showTaskGreeting(username string, dailyLimit int) {
+	fmt.Println("hello,", username)
+	if dailyLimit == 0 {
+		fmt.Println("You have not allocated any tasks for today.")
+	} else if dailyLimit >= 1 && dailyLimit <= 5 {
+		fmt.Println("You have a light workload today")
+	} else if dailyLimit > 5 {
+		fmt.Println("You have a busy day ahead!")
+	}
 }
 
 // Calculate remaining capacity
