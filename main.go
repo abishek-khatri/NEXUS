@@ -31,7 +31,6 @@ func main() {
 		fmt.Println("Error:", err)
 		return
 	}
-
 	showTaskGreeting(username, dailyLimit)
 
 	// Main application loop
@@ -58,6 +57,9 @@ func main() {
 			showDailyCapacity(totalTasks, dailyLimit)
 
 		case "4":
+			totalTasks = createTask(totalTasks, dailyLimit)
+
+		case "5":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
 			return
@@ -133,7 +135,8 @@ func showMenu() {
 	fmt.Println("1. View system status")
 	fmt.Println("2. View task summary")
 	fmt.Println("3. View daily capacity")
-	fmt.Println("4. Exit")
+	fmt.Println("4. Create a Task")
+	fmt.Println("5. Exit")
 
 }
 
@@ -197,12 +200,12 @@ func showDailyCapacity(totalTasks int, dailyLimit int) {
 }
 
 func showTaskGreeting(username string, dailyLimit int) {
-	fmt.Println("hello,", username)
+	fmt.Println("HELLO", username)
 	if dailyLimit == 0 {
 		fmt.Println("You have not allocated any tasks for today.")
 	} else if dailyLimit >= 1 && dailyLimit <= 5 {
 		fmt.Println("You have a light workload today")
-	} else if dailyLimit > 5 {
+	} else {
 		fmt.Println("You have a busy day ahead!")
 	}
 }
@@ -213,4 +216,14 @@ func calculateRemaining(limit int, total int) int {
 
 	return limit - total
 
+}
+
+func createTask(totalTasks int, dailyLimit int) int {
+	if totalTasks >= dailyLimit {
+		fmt.Println("daily task limit reached!")
+		return totalTasks
+	} else {
+		fmt.Println("task created successfully")
+		return totalTasks + 1
+	}
 }
