@@ -68,6 +68,9 @@ func main() {
 			viewTasks(tasks)
 
 		case "6":
+			deleteTask(tasks, number)
+
+		case "7":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
 			return
@@ -145,7 +148,9 @@ func showMenu() {
 	fmt.Println("3. View daily capacity")
 	fmt.Println("4. Create a task")
 	fmt.Println("5. View tasks")
-	fmt.Println("6. Exit")
+	fmt.Println("6. Delete Tasks")
+	fmt.Println("7. Search Tasks")
+	fmt.Println("8. Exit")
 
 }
 
@@ -264,6 +269,20 @@ func getTaskTitle(reader *bufio.Reader) (string, error) {
 	}
 
 	return strings.TrimSpace(input), nil
+}
+
+func getTaskNumber(reader *bufio.Reader) (int, error) {
+	fmt.Println("Enter the task number")
+	input, err := reader.ReadString('\n')
+	if err != nil {
+		return 0, err
+	}
+	input = strings.TrimSpace(input)
+	number, err := strconv.Atoi(input)
+	if err != nil {
+		return 0, nil
+	}
+	return number, nil
 }
 
 func deleteTask(tasks []string, number int) []string {
