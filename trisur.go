@@ -1,15 +1,13 @@
 package main
 
-import (
-	"fmt"
-)
+import "fmt"
 
 func fulli() {
-	shopping := []string{"milk"}
-	shopping = append(shopping, "eggs")
-	shopping = append(shopping, "bread")
-
-	for i, shoppings := range shopping {
-		fmt.Println(i+1, shoppings)
+	type note struct {
+		Text string
+		Done bool
 	}
+	notes := []note{{Text: "call  mom", Done: false}}
+	notes[0].Done = true
+	fmt.Println(notes[0])
 }

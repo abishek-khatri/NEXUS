@@ -8,12 +8,19 @@ import (
 	"strings"
 )
 
+type Task struct {
+	ID     int
+	Title  string
+	Status string
+}
+
 func main() {
 
 	const appName = "NEXUS"
 	const version = "1.0.0"
 
-	tasks := []string{}
+	tasks := []Task{}
+	nextID := 1
 	status := "Online"
 
 	reader := bufio.NewReader(os.Stdin)
@@ -57,26 +64,30 @@ func main() {
 			showDailyCapacity(tasks, dailyLimit)
 
 		case "4":
-			title, err := getTaskTitle(reader, "")
+			title, err := getTaskTitle(reader, "Enter task title: ")
 			if err != nil {
 				fmt.Println("Error:", err)
-				return
+				break
 			}
-			tasks = createTask(tasks, title, dailyLimit)
+			before := len(tasks)
+			tasks = createTask(tasks, title, dailyLimit, nextID)
+			if len(tasks) > before {
+				nextID++
+			}
 
 		case "5":
 			viewTasks(tasks)
 
 		case "6":
-			number, err := getTaskNumber(reader)
+			id, err := getTaskNumber(reader)
 			if err != nil {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
-			tasks = deleteTask(tasks, number)
+			tasks = deleteTask(tasks, id)
 
 		case "7":
-			keyword, err := getTaskTitle(reader, "Search Keyword:")
+			keyword, err := getTaskTitle(reader, "Search keyword: ")
 			if err != nil {
 				fmt.Println("Invalid keyword:", err)
 				break
@@ -161,8 +172,8 @@ func showMenu() {
 	fmt.Println("3. View daily capacity")
 	fmt.Println("4. Create a task")
 	fmt.Println("5. View tasks")
-	fmt.Println("6. Delete Tasks")
-	fmt.Println("7. Search Tasks")
+	fmt.Println("6. Delete a task")
+	fmt.Println("7. Search tasks")
 	fmt.Println("8. Exit")
 
 }
@@ -184,7 +195,7 @@ func getChoice(reader *bufio.Reader) (string, error) {
 
 // Display system status
 
-func showSystemStatus(appName string, version string, status string, tasks []string) {
+func showSystemStatus(appName string, version string, status string, tasks []Task) {
 
 	fmt.Println("\n========== SYSTEM STATUS ==========")
 	fmt.Println("Application:", appName)
@@ -196,7 +207,7 @@ func showSystemStatus(appName string, version string, status string, tasks []str
 
 // Display task summary
 
-func showTaskSummary(tasks []string, dailyLimit int) {
+func showTaskSummary(tasks []Task, dailyLimit int) {
 
 	remaining := calculateRemaining(dailyLimit, len(tasks))
 
@@ -209,7 +220,7 @@ func showTaskSummary(tasks []string, dailyLimit int) {
 
 // Display daily capacity
 
-func showDailyCapacity(tasks []string, dailyLimit int) {
+func showDailyCapacity(tasks []Task, dailyLimit int) {
 
 	remaining := calculateRemaining(dailyLimit, len(tasks))
 
@@ -247,36 +258,37 @@ func calculateRemaining(limit int, total int) int {
 
 // Create a task and return the updated slice
 
-func createTask(tasks []string, title string, dailyLimit int) []string {
+func createTask(tasks []Task, title string, dailyLimit int, id int) []Task {
 	if len(tasks) >= dailyLimit {
 		fmt.Println("Daily task limit reached!")
 		return tasks
 	}
 
-	tasks = append(tasks, title)
+	newTask := Task{ID: id, Title: title, Status: "pending"}
+	tasks = append(tasks, newTask)
+
 	fmt.Println("Task created successfully!")
 	return tasks
 }
 
 // Display all tasks
 
-func viewTasks(tasks []string) {
+func viewTasks(tasks []Task) {
 	if len(tasks) == 0 {
 		fmt.Println("No tasks yet.")
 		return
 	}
 
-	for i, title := range tasks {
-		fmt.Println(i+1, title)
+	for _, t := range tasks {
+		fmt.Println("ID", t.ID, "["+t.Status+"]", t.Title)
 	}
 }
 
-// Get task title
+// Get a line of text (task title or keyword)
 
 func getTaskTitle(reader *bufio.Reader, prompt string) (string, error) {
 
 	fmt.Print(prompt)
-	fmt.Print("please enter the task you want to add:")
 
 	input, err := reader.ReadString('\n')
 	if err != nil {
@@ -286,56 +298,62 @@ func getTaskTitle(reader *bufio.Reader, prompt string) (string, error) {
 	input = strings.TrimSpace(input)
 
 	if input == "" {
-		return "", fmt.Errorf("task title cannot be empty")
+		return "", fmt.Errorf("input cannot be empty")
 	}
 
 	return input, nil
 }
 
+// Get a task ID from the user
+
 func getTaskNumber(reader *bufio.Reader) (int, error) {
-	fmt.Println("Enter the task number")
+
+	fmt.Print("Enter the task ID: ")
+
 	input, err := reader.ReadString('\n')
 	if err != nil {
 		return 0, err
 	}
-	input = strings.TrimSpace(input)
-	number, err := strconv.Atoi(input)
+
+	number, err := strconv.Atoi(strings.TrimSpace(input))
 	if err != nil {
-		return 0, nil
+		return 0, fmt.Errorf("please enter a valid number")
 	}
+
 	return number, nil
 }
 
-func deleteTask(tasks []string, number int) []string {
+// Delete the task with the given ID
 
-	if number <= 0 || number > len(tasks) {
-		fmt.Println("please enter a valid number")
-		return tasks
-	} else {
-		index := number - 1
+func deleteTask(tasks []Task, id int) []Task {
 
-		tasks = append(tasks[:index], tasks[index+1:]...)
-
-		fmt.Println("task deleted")
-
-		return tasks
-
+	for i, t := range tasks {
+		if t.ID == id {
+			tasks = append(tasks[:i], tasks[i+1:]...)
+			fmt.Println("Task deleted.")
+			return tasks
+		}
 	}
 
+	fmt.Println("No task found with that ID.")
+	return tasks
 }
 
-func searchTasks(task []string, keyword string) {
+// Search tasks by keyword (case-insensitive)
+
+func searchTasks(tasks []Task, keyword string) {
+
 	keyword = strings.ToLower(strings.TrimSpace(keyword))
 	found := false
 
-	for i, Task := range task {
-		if strings.Contains(strings.ToLower(Task), keyword) {
-			fmt.Printf("%d. %s\n", i+1, Task)
+	for _, t := range tasks {
+		if strings.Contains(strings.ToLower(t.Title), keyword) {
+			fmt.Println("ID", t.ID, "["+t.Status+"]", t.Title)
 			found = true
-
 		}
 	}
+
 	if !found {
-		fmt.Println("No matching tasks")
+		fmt.Println("No matching tasks.")
 	}
 }
