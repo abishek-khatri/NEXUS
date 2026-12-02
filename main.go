@@ -68,9 +68,16 @@ func main() {
 			viewTasks(tasks)
 
 		case "6":
-			deleteTask(tasks, number)
+			number, err := getTaskNumber(reader)
+			if err != nil {
+				fmt.Println("Invalid input. Enter a valid number.")
+				break
+			}
+			tasks=deleteTask(tasks,number)
 
 		case "7":
+
+		case "8":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
 			return
