@@ -13,7 +13,7 @@ func main() {
 	const appName = "NEXUS"
 	const version = "1.0.0"
 
-	totalTasks := 0
+	tasks := []string{}
 	status := "Online"
 
 	reader := bufio.NewReader(os.Stdin)
@@ -48,18 +48,26 @@ func main() {
 		switch choice {
 
 		case "1":
-			showSystemStatus(appName, version, status, totalTasks)
+			showSystemStatus(appName, version, status, tasks)
 
 		case "2":
-			showTaskSummary(totalTasks, dailyLimit)
+			showTaskSummary(tasks, dailyLimit)
 
 		case "3":
-			showDailyCapacity(totalTasks, dailyLimit)
+			showDailyCapacity(tasks, dailyLimit)
 
 		case "4":
-			totalTasks = createTask(totalTasks, dailyLimit)
+			title, err := getTaskTitle(reader)
+			if err != nil {
+				fmt.Println("Error:", err)
+				return
+			}
+			tasks = createTask(tasks, title, dailyLimit)
 
 		case "5":
+			viewTasks(tasks)
+
+		case "6":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
 			return
@@ -135,8 +143,9 @@ func showMenu() {
 	fmt.Println("1. View system status")
 	fmt.Println("2. View task summary")
 	fmt.Println("3. View daily capacity")
-	fmt.Println("4. Create a Task")
-	fmt.Println("5. Exit")
+	fmt.Println("4. Create a task")
+	fmt.Println("5. View tasks")
+	fmt.Println("6. Exit")
 
 }
 
@@ -157,38 +166,38 @@ func getChoice(reader *bufio.Reader) (string, error) {
 
 // Display system status
 
-func showSystemStatus(appName string, version string, status string, totalTasks int) {
+func showSystemStatus(appName string, version string, status string, tasks []string) {
 
 	fmt.Println("\n========== SYSTEM STATUS ==========")
 	fmt.Println("Application:", appName)
 	fmt.Println("Version:", version)
 	fmt.Println("Status:", status)
-	fmt.Println("Total Tasks:", totalTasks)
+	fmt.Println("Total tasks:", len(tasks))
 
 }
 
 // Display task summary
 
-func showTaskSummary(totalTasks int, dailyLimit int) {
+func showTaskSummary(tasks []string, dailyLimit int) {
 
-	remaining := calculateRemaining(dailyLimit, totalTasks)
+	remaining := calculateRemaining(dailyLimit, len(tasks))
 
 	fmt.Println("\n========== TASK SUMMARY ==========")
-	fmt.Println("Total Tasks:", totalTasks)
+	fmt.Println("Total tasks:", len(tasks))
 	fmt.Println("Daily Limit:", dailyLimit)
-	fmt.Println("Remaining Tasks:", remaining)
+	fmt.Println("Remaining tasks:", remaining)
 
 }
 
 // Display daily capacity
 
-func showDailyCapacity(totalTasks int, dailyLimit int) {
+func showDailyCapacity(tasks []string, dailyLimit int) {
 
-	remaining := calculateRemaining(dailyLimit, totalTasks)
+	remaining := calculateRemaining(dailyLimit, len(tasks))
 
 	fmt.Println("\n========== DAILY CAPACITY ==========")
 	fmt.Println("Daily Limit:", dailyLimit)
-	fmt.Println("Tasks Created:", totalTasks)
+	fmt.Println("Tasks Created:", len(tasks))
 	fmt.Println("Remaining Capacity:", remaining)
 
 	if remaining == 0 {
@@ -200,7 +209,7 @@ func showDailyCapacity(totalTasks int, dailyLimit int) {
 }
 
 func showTaskGreeting(username string, dailyLimit int) {
-	fmt.Println("HELLO", username)
+	fmt.Println("Hello,", username)
 	if dailyLimit == 0 {
 		fmt.Println("You have not allocated any tasks for today.")
 	} else if dailyLimit >= 1 && dailyLimit <= 5 {
@@ -218,12 +227,41 @@ func calculateRemaining(limit int, total int) int {
 
 }
 
-func createTask(totalTasks int, dailyLimit int) int {
-	if totalTasks >= dailyLimit {
-		fmt.Println("daily task limit reached!")
-		return totalTasks
-	} else {
-		fmt.Println("task created successfully")
-		return totalTasks + 1
+// Create a task and return the updated slice
+
+func createTask(tasks []string, title string, dailyLimit int) []string {
+	if len(tasks) >= dailyLimit {
+		fmt.Println("Daily task limit reached!")
+		return tasks
 	}
+
+	tasks = append(tasks, title)
+	fmt.Println("Task created successfully!")
+	return tasks
+}
+
+// Display all tasks
+
+func viewTasks(tasks []string) {
+	if len(tasks) == 0 {
+		fmt.Println("No tasks yet.")
+		return
+	}
+
+	for i, title := range tasks {
+		fmt.Println(i+1, title)
+	}
+}
+
+// Get task title
+
+func getTaskTitle(reader *bufio.Reader) (string, error) {
+	fmt.Print("Enter task title: ")
+
+	input, err := reader.ReadString('\n')
+	if err != nil {
+		return "", err
+	}
+
+	return strings.TrimSpace(input), nil
 }
