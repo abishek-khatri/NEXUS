@@ -265,3 +265,21 @@ func getTaskTitle(reader *bufio.Reader) (string, error) {
 
 	return strings.TrimSpace(input), nil
 }
+
+func deleteTask(tasks []string, number int) []string {
+
+	if number <= 0 || number > len(tasks) {
+		fmt.Println("please enter a valid number")
+		return tasks
+	} else {
+		index := number - 1
+
+		tasks = append(tasks[:index], tasks[index+1:]...)
+
+		fmt.Println("task deleted")
+
+		return tasks
+
+	}
+
+}
