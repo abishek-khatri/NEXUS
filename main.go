@@ -57,7 +57,7 @@ func main() {
 			showDailyCapacity(tasks, dailyLimit)
 
 		case "4":
-			title, err := getTaskTitle(reader)
+			title, err := getTaskTitle(reader, "")
 			if err != nil {
 				fmt.Println("Error:", err)
 				return
@@ -73,9 +73,15 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
-			tasks=deleteTask(tasks,number)
+			tasks = deleteTask(tasks, number)
 
 		case "7":
+			keyword, err := getTaskTitle(reader, "Search Keyword:")
+			if err != nil {
+				fmt.Println("Invalid keyword:", err)
+				break
+			}
+			searchTasks(tasks, keyword)
 
 		case "8":
 			fmt.Println("Shutting down NEXUS...")
@@ -267,15 +273,23 @@ func viewTasks(tasks []string) {
 
 // Get task title
 
-func getTaskTitle(reader *bufio.Reader) (string, error) {
-	fmt.Print("Enter task title: ")
+func getTaskTitle(reader *bufio.Reader, prompt string) (string, error) {
+
+	fmt.Print(prompt)
+	fmt.Print("please enter the task you want to add:")
 
 	input, err := reader.ReadString('\n')
 	if err != nil {
 		return "", err
 	}
 
-	return strings.TrimSpace(input), nil
+	input = strings.TrimSpace(input)
+
+	if input == "" {
+		return "", fmt.Errorf("task title cannot be empty")
+	}
+
+	return input, nil
 }
 
 func getTaskNumber(reader *bufio.Reader) (int, error) {
@@ -308,4 +322,20 @@ func deleteTask(tasks []string, number int) []string {
 
 	}
 
+}
+
+func searchTasks(task []string, keyword string) {
+	keyword = strings.ToLower(strings.TrimSpace(keyword))
+	found := false
+
+	for i, Task := range task {
+		if strings.Contains(strings.ToLower(Task), keyword) {
+			fmt.Printf("%d. %s\n", i+1, Task)
+			found = true
+
+		}
+	}
+	if !found {
+		fmt.Println("No matching tasks")
+	}
 }
