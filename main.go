@@ -14,6 +14,10 @@ type Task struct {
 	Status string
 }
 
+func (t *Task) MarkDone() {
+	t.Status = "done"
+}
+
 func main() {
 
 	const appName = "NEXUS"
@@ -356,4 +360,14 @@ func searchTasks(tasks []Task, keyword string) {
 	if !found {
 		fmt.Println("No matching tasks.")
 	}
+}
+
+func markTaskDone(tasks []Task, id int) {
+	for i := range tasks {
+		if i == id {
+			tasks[i].MarkDone()
+			fmt.Println("the task has been marked done ")
+		}
+	}
+	fmt.Println("the id you have entered doesnt exist ")
 }
