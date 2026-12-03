@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bufio"
+	"github.com/stretchr/testify/assert"
 	"testing"
 )
 
@@ -34,5 +36,30 @@ func TestMarkTaskDone(t *testing.T) {
 		})
 	}
 
+	validate(t, &testCase{})
+}
+
+func TestUpdateTask(t *testing.T) {
+	type testCase struct {
+		Name string
+
+		Reader *bufio.Reader
+		Tasks  []Task
+		Id     int
+
+		ExpectedSlice []Task
+		ExpectedError error
+	}
+
+	validate := func(t *testing.T, tc *testCase) {
+		t.Run(tc.Name, func(t *testing.T) {
+			actualSlice, actualError := updateTask(tc.Reader, tc.Tasks, tc.Id)
+
+			assert.Equal(t, tc.ExpectedSlice, actualSlice)
+			assert.Equal(t, tc.ExpectedError, actualError)
+		})
+	}
+
+	validate(t, &testCase{})
 	validate(t, &testCase{})
 }

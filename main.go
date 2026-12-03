@@ -9,13 +9,17 @@ import (
 )
 
 type Task struct {
-	ID     int
-	Title  string
-	Status string
+	ID       int
+	Title    string
+	Status   string
+	Priority string
 }
 
 func (t *Task) MarkDone() {
 	t.Status = "done"
+}
+func (t *Task) Rename(newTitle string) {
+	t.Title = newTitle
 }
 
 func main() {
@@ -370,7 +374,6 @@ func searchTasks(tasks []Task, keyword string) {
 	}
 }
 
-
 func markTaskDone(tasks []Task, id int) {
 	found := false
 
@@ -391,4 +394,28 @@ func markTaskDone(tasks []Task, id int) {
 		fmt.Println("the id you have entered doesnt exist")
 	}
 }
+func updateTask(reader *bufio.Reader, tasks []Task, id int) ([]Task, error) {
+	found := false
 
+	for i := range tasks {
+		if tasks[i].ID == id {
+			found = true
+			fmt.Println("please enter teh updated task you want to enter :")
+			input, err := reader.ReadString('\n')
+			if err != nil {
+				return tasks, err
+			}
+			input = strings.TrimSpace(input)
+			if input == "" {
+				return tasks, fmt.Errorf("task title cannot be empty")
+			}
+			tasks[i].Title = input
+			fmt.Println("Task updated successfully!")
+			return tasks, nil
+		}
+	}
+	if found == false {
+		fmt.Println("the id you have entered doesnt exist")
+	}
+	return tasks, nil
+}
