@@ -370,21 +370,25 @@ func searchTasks(tasks []Task, keyword string) {
 	}
 }
 
+
 func markTaskDone(tasks []Task, id int) {
 	found := false
-	if tasks[id].Status == "done" {
-		fmt.Println("the task  is already done")
-	} else {
-		for i := range tasks {
-			if tasks[i].ID == id {
+
+	for i := range tasks {
+		if tasks[i].ID == id {
+			found = true
+
+			if tasks[i].Status == "done" {
+				fmt.Println("the task is already done")
+			} else {
 				tasks[i].MarkDone()
-				fmt.Println("task marked as done ")
-				found = true
+				fmt.Println("task marked as done")
 			}
-		}
-		if !found{
-			fmt.Println("the id you have entered doesnt exist ")
 		}
 	}
 
+	if found == false {
+		fmt.Println("the id you have entered doesnt exist")
+	}
 }
+
