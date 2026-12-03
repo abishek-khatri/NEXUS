@@ -15,9 +15,12 @@ type Task struct {
 	Priority string
 }
 
+// MarkDone changes the task's status to "done".
 func (t *Task) MarkDone() {
 	t.Status = "done"
 }
+
+// Rename changes the task's title.
 func (t *Task) Rename(newTitle string) {
 	t.Title = newTitle
 }
@@ -46,6 +49,7 @@ func main() {
 		fmt.Println("Error:", err)
 		return
 	}
+
 	showTaskGreeting(username, dailyLimit)
 
 	// Main application loop
@@ -77,11 +81,13 @@ func main() {
 				fmt.Println("Error:", err)
 				break
 			}
+
 			priority, err := getPriority(reader)
 			if err != nil {
-				fmt.Println(err)
+				fmt.Println("Error:", err)
 				break
 			}
+
 			before := len(tasks)
 			tasks = createTask(tasks, title, priority, dailyLimit, nextID)
 			if len(tasks) > before {
@@ -110,20 +116,20 @@ func main() {
 		case "8":
 			id, err := getTaskNumber(reader)
 			if err != nil {
-				fmt.Println("please enter a valid id")
+				fmt.Println("Invalid input. Enter a valid number.")
+				break
 			}
 			markTaskDone(tasks, id)
 
 		case "9":
 			id, err := getTaskNumber(reader)
 			if err != nil {
-				fmt.Println("please enter a valid id")
+				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
 			tasks, err = updateTask(reader, tasks, id)
 			if err != nil {
-				fmt.Println(err)
-				break
+				fmt.Println("Error:", err)
 			}
 
 		case "10":
@@ -162,9 +168,7 @@ func getUsername(reader *bufio.Reader) (string, error) {
 		return "", err
 	}
 
-	username := strings.TrimSpace(input)
-
-	return username, nil
+	return strings.TrimSpace(input), nil
 
 }
 
@@ -179,9 +183,7 @@ func getDailyLimit(reader *bufio.Reader) (int, error) {
 		return 0, err
 	}
 
-	input = strings.TrimSpace(input)
-
-	limit, err := strconv.Atoi(input)
+	limit, err := strconv.Atoi(strings.TrimSpace(input))
 	if err != nil {
 		return 0, fmt.Errorf("please enter a valid number")
 	}
@@ -207,7 +209,7 @@ func showMenu() {
 	fmt.Println("6. Delete a task")
 	fmt.Println("7. Search tasks")
 	fmt.Println("8. Mark a task as done")
-	fmt.Println("9. Update Task")
+	fmt.Println("9. Update a task title")
 	fmt.Println("10. Exit")
 
 }
@@ -272,14 +274,17 @@ func showDailyCapacity(tasks []Task, dailyLimit int) {
 }
 
 func showTaskGreeting(username string, dailyLimit int) {
+
 	fmt.Println("Hello,", username)
+
 	if dailyLimit == 0 {
 		fmt.Println("You have not allocated any tasks for today.")
-	} else if dailyLimit >= 1 && dailyLimit <= 5 {
+	} else if dailyLimit <= 5 {
 		fmt.Println("You have a light workload today")
 	} else {
 		fmt.Println("You have a busy day ahead!")
 	}
+
 }
 
 // Calculate remaining capacity
@@ -292,34 +297,42 @@ func calculateRemaining(limit int, total int) int {
 
 // Create a task and return the updated slice
 
-func createTask(reader *bufio.Reader, tasks []Task, title string, priority string, dailyLimit int, id int) []Task {
+func createTask(tasks []Task, title string, priority string, dailyLimit int, id int) []Task {
+
 	if len(tasks) >= dailyLimit {
 		fmt.Println("Daily task limit reached!")
 		return tasks
 	}
-	priority, err := getPriority(reader)
-	if err != nil {
-		fmt.Println(err)
-		return tasks
-	}
+
 	newTask := Task{ID: id, Title: title, Status: "pending", Priority: priority}
 	tasks = append(tasks, newTask)
 
 	fmt.Println("Task created successfully!")
 	return tasks
+
 }
 
 // Display all tasks
 
 func viewTasks(tasks []Task) {
+
 	if len(tasks) == 0 {
 		fmt.Println("No tasks yet.")
 		return
 	}
 
 	for _, t := range tasks {
-		fmt.Println("ID", t.ID, "["+t.Status+"]", t.Title)
+		printTask(t)
 	}
+
+}
+
+// Print one task on a single line
+
+func printTask(t Task) {
+
+	fmt.Println("ID", t.ID, "["+t.Status+"]", "("+t.Priority+")", t.Title)
+
 }
 
 // Get a line of text (task title or keyword)
@@ -340,6 +353,7 @@ func getTaskTitle(reader *bufio.Reader, prompt string) (string, error) {
 	}
 
 	return input, nil
+
 }
 
 // Get a task ID from the user
@@ -359,6 +373,29 @@ func getTaskNumber(reader *bufio.Reader) (int, error) {
 	}
 
 	return number, nil
+
+}
+
+// Get and validate a priority (low, medium or high)
+
+func getPriority(reader *bufio.Reader) (string, error) {
+
+	fmt.Print("Enter priority (low, medium, high): ")
+
+	input, err := reader.ReadString('\n')
+	if err != nil {
+		return "", err
+	}
+
+	input = strings.ToLower(strings.TrimSpace(input))
+
+	switch input {
+	case "low", "medium", "high":
+		return input, nil
+	default:
+		return "", fmt.Errorf("invalid priority: please enter low, medium or high")
+	}
+
 }
 
 // Delete the task with the given ID
@@ -375,6 +412,7 @@ func deleteTask(tasks []Task, id int) []Task {
 
 	fmt.Println("No task found with that ID.")
 	return tasks
+
 }
 
 // Search tasks by keyword (case-insensitive)
@@ -386,7 +424,7 @@ func searchTasks(tasks []Task, keyword string) {
 
 	for _, t := range tasks {
 		if strings.Contains(strings.ToLower(t.Title), keyword) {
-			fmt.Println("ID", t.ID, "["+t.Status+"]", t.Title)
+			printTask(t)
 			found = true
 		}
 	}
@@ -394,66 +432,48 @@ func searchTasks(tasks []Task, keyword string) {
 	if !found {
 		fmt.Println("No matching tasks.")
 	}
+
 }
 
+// Mark the task with the given ID as done
+
 func markTaskDone(tasks []Task, id int) {
-	found := false
 
 	for i := range tasks {
 		if tasks[i].ID == id {
-			found = true
-
 			if tasks[i].Status == "done" {
-				fmt.Println("the task is already done")
+				fmt.Println("The task is already done.")
 			} else {
 				tasks[i].MarkDone()
-				fmt.Println("task marked as done")
+				fmt.Println("Task marked as done.")
 			}
+			return
 		}
 	}
 
-	if found == false {
-		fmt.Println("the id you have entered doesnt exist")
-	}
+	fmt.Println("No task found with that ID.")
+
 }
+
+// Change the title of the task with the given ID
+
 func updateTask(reader *bufio.Reader, tasks []Task, id int) ([]Task, error) {
-	found := false
 
 	for i := range tasks {
 		if tasks[i].ID == id {
-			found = true
-			fmt.Println("please enter teh updated task you want to enter :")
-			input, err := reader.ReadString('\n')
+
+			newTitle, err := getTaskTitle(reader, "Enter the new title: ")
 			if err != nil {
 				return tasks, err
 			}
-			input = strings.TrimSpace(input)
-			if input == "" {
-				return tasks, fmt.Errorf("task title cannot be empty")
-			}
-			tasks[i].Title = input
+
+			tasks[i].Rename(newTitle)
 			fmt.Println("Task updated successfully!")
 			return tasks, nil
 		}
 	}
-	if found == false {
-		fmt.Println("the id you have entered doesnt exist")
-	}
+
+	fmt.Println("No task found with that ID.")
 	return tasks, nil
-}
 
-func getPriority(reader *bufio.Reader) (string, error) {
-	fmt.Println("please enter the priority in high,medium,low")
-	input, err := reader.ReadString('\n')
-	if err != nil {
-		fmt.Println("please enter a valid priority")
-		return "", err
-	}
-	input = strings.TrimSpace(strings.ToLower(input))
-
-	if input == "low" || input == "medium" || input == "high" {
-		return input, nil
-	} else {
-		return "", fmt.Errorf("invalid priority: please enter high, medium, or low")
-	}
 }
