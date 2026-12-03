@@ -15,7 +15,7 @@ type Task struct {
 	Priority string
 }
 
-
+// MarkDone changes the task's status to "done".
 func (t *Task) MarkDone() {
 	t.Status = "done"
 }
