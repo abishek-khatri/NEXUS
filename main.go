@@ -1,6 +1,7 @@
 package main
 
 import (
+	"NEXUS/models"
 	"bufio"
 	"fmt"
 	"os"
@@ -8,29 +9,12 @@ import (
 	"strings"
 )
 
-type Task struct {
-	ID       int
-	Title    string
-	Status   string
-	Priority string
-}
-
-// MarkDone changes the task's status to "done".
-func (t *Task) MarkDone() {
-	t.Status = "done"
-}
-
-// Rename changes the task's title.
-func (t *Task) Rename(newTitle string) {
-	t.Title = newTitle
-}
-
 func main() {
 
 	const appName = "NEXUS"
 	const version = "1.0.0"
 
-	tasks := []Task{}
+	tasks := []models.Task{}
 	nextID := 1
 	status := "Online"
 
@@ -231,7 +215,7 @@ func getChoice(reader *bufio.Reader) (string, error) {
 
 // Display system status
 
-func showSystemStatus(appName string, version string, status string, tasks []Task) {
+func showSystemStatus(appName string, version string, status string, tasks []models.Task) {
 
 	fmt.Println("\n========== SYSTEM STATUS ==========")
 	fmt.Println("Application:", appName)
@@ -243,7 +227,7 @@ func showSystemStatus(appName string, version string, status string, tasks []Tas
 
 // Display task summary
 
-func showTaskSummary(tasks []Task, dailyLimit int) {
+func showTaskSummary(tasks []models.Task, dailyLimit int) {
 
 	remaining := calculateRemaining(dailyLimit, len(tasks))
 
@@ -256,7 +240,7 @@ func showTaskSummary(tasks []Task, dailyLimit int) {
 
 // Display daily capacity
 
-func showDailyCapacity(tasks []Task, dailyLimit int) {
+func showDailyCapacity(tasks []models.Task, dailyLimit int) {
 
 	remaining := calculateRemaining(dailyLimit, len(tasks))
 
@@ -297,14 +281,14 @@ func calculateRemaining(limit int, total int) int {
 
 // Create a task and return the updated slice
 
-func createTask(tasks []Task, title string, priority string, dailyLimit int, id int) []Task {
+func createTask(tasks []models.Task, title string, priority string, dailyLimit int, id int) []models.Task {
 
 	if len(tasks) >= dailyLimit {
 		fmt.Println("Daily task limit reached!")
 		return tasks
 	}
 
-	newTask := Task{ID: id, Title: title, Status: "pending", Priority: priority}
+	newTask := models.Task{ID: id, Title: title, Status: "pending", Priority: priority}
 	tasks = append(tasks, newTask)
 
 	fmt.Println("Task created successfully!")
@@ -314,7 +298,7 @@ func createTask(tasks []Task, title string, priority string, dailyLimit int, id 
 
 // Display all tasks
 
-func viewTasks(tasks []Task) {
+func viewTasks(tasks []models.Task) {
 
 	if len(tasks) == 0 {
 		fmt.Println("No tasks yet.")
@@ -329,7 +313,7 @@ func viewTasks(tasks []Task) {
 
 // Print one task on a single line
 
-func printTask(t Task) {
+func printTask(t models.Task) {
 
 	fmt.Println("ID", t.ID, "["+t.Status+"]", "("+t.Priority+")", t.Title)
 
@@ -400,7 +384,7 @@ func getPriority(reader *bufio.Reader) (string, error) {
 
 // Delete the task with the given ID
 
-func deleteTask(tasks []Task, id int) []Task {
+func deleteTask(tasks []models.Task, id int) []models.Task {
 
 	for i, t := range tasks {
 		if t.ID == id {
@@ -417,7 +401,7 @@ func deleteTask(tasks []Task, id int) []Task {
 
 // Search tasks by keyword (case-insensitive)
 
-func searchTasks(tasks []Task, keyword string) {
+func searchTasks(tasks []models.Task, keyword string) {
 
 	keyword = strings.ToLower(strings.TrimSpace(keyword))
 	found := false
@@ -437,7 +421,7 @@ func searchTasks(tasks []Task, keyword string) {
 
 // Mark the task with the given ID as done
 
-func markTaskDone(tasks []Task, id int) {
+func markTaskDone(tasks []models.Task, id int) {
 
 	for i := range tasks {
 		if tasks[i].ID == id {
@@ -457,7 +441,7 @@ func markTaskDone(tasks []Task, id int) {
 
 // Change the title of the task with the given ID
 
-func updateTask(reader *bufio.Reader, tasks []Task, id int) ([]Task, error) {
+func updateTask(reader *bufio.Reader, tasks []models.Task, id int) ([]models.Task, error) {
 
 	for i := range tasks {
 		if tasks[i].ID == id {
