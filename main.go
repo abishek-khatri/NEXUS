@@ -372,8 +372,10 @@ func searchTasks(tasks []Task, keyword string) {
 
 func markTaskDone(tasks []Task, id int) {
 	found := false
+	if tasks[id].Status == "done" {
+		fmt.Println("the task  is already done")
+	} else {
 		for i := range tasks {
-			
 			if tasks[i].ID == id {
 				tasks[i].MarkDone()
 				fmt.Println("task marked as done ")
