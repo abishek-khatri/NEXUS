@@ -77,8 +77,13 @@ func main() {
 				fmt.Println("Error:", err)
 				break
 			}
+			priority, err := getPriority(reader)
+			if err != nil {
+				fmt.Println(err)
+				break
+			}
 			before := len(tasks)
-			tasks = createTask(tasks, title, dailyLimit, nextID)
+			tasks = createTask(tasks, title, priority, dailyLimit, nextID)
 			if len(tasks) > before {
 				nextID++
 			}
@@ -287,13 +292,17 @@ func calculateRemaining(limit int, total int) int {
 
 // Create a task and return the updated slice
 
-func createTask(tasks []Task, title string, dailyLimit int, id int) []Task {
+func createTask(reader *bufio.Reader, tasks []Task, title string, priority string, dailyLimit int, id int) []Task {
 	if len(tasks) >= dailyLimit {
 		fmt.Println("Daily task limit reached!")
 		return tasks
 	}
-
-	newTask := Task{ID: id, Title: title, Status: "pending"}
+	priority, err := getPriority(reader)
+	if err != nil {
+		fmt.Println(err)
+		return tasks
+	}
+	newTask := Task{ID: id, Title: title, Status: "pending", Priority: priority}
 	tasks = append(tasks, newTask)
 
 	fmt.Println("Task created successfully!")
@@ -431,4 +440,20 @@ func updateTask(reader *bufio.Reader, tasks []Task, id int) ([]Task, error) {
 		fmt.Println("the id you have entered doesnt exist")
 	}
 	return tasks, nil
+}
+
+func getPriority(reader *bufio.Reader) (string, error) {
+	fmt.Println("please enter the priority in high,medium,low")
+	input, err := reader.ReadString('\n')
+	if err != nil {
+		fmt.Println("please enter a valid priority")
+		return "", err
+	}
+	input = strings.TrimSpace(strings.ToLower(input))
+
+	if input == "low" || input == "medium" || input == "high" {
+		return input, nil
+	} else {
+		return "", fmt.Errorf("invalid priority: please enter high, medium, or low")
+	}
 }
