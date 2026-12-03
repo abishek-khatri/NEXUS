@@ -99,6 +99,13 @@ func main() {
 			searchTasks(tasks, keyword)
 
 		case "8":
+			id, err := getTaskNumber(reader)
+			if err != nil {
+				fmt.Println("please enter a valid id")
+			}
+			markTaskDone(tasks, id)
+
+		case "9":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
 			return
@@ -178,7 +185,8 @@ func showMenu() {
 	fmt.Println("5. View tasks")
 	fmt.Println("6. Delete a task")
 	fmt.Println("7. Search tasks")
-	fmt.Println("8. Exit")
+	fmt.Println("8. Mark a task as done")
+	fmt.Println("9. Exit")
 
 }
 
