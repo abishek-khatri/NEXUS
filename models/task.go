@@ -1,10 +1,10 @@
 package models
 
 type Task struct {
-	ID       int
-	Title    string
-	Status   string
-	Priority string
+	ID       int    `json:"id"`
+	Title    string `json:"title"`
+	Status   string `json:"status"`
+	Priority string `json:"priority"`
 }
 
 // MarkDone changes the task's status to "done".

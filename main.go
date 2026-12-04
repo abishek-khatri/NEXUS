@@ -1,22 +1,23 @@
 package main
 
 import (
-	"NEXUS/models"
-	"NEXUS/services"
 	"bufio"
 	"fmt"
 	"os"
 	"strconv"
 	"strings"
+
+	"NEXUS/models"
+	"NEXUS/services"
+	"NEXUS/storage"
 )
 
 func main() {
 
 	const appName = "NEXUS"
 	const version = "1.0.0"
+	const dataFile = "tasks.json"
 
-	tasks := []models.Task{}
-	nextID := 1
 	status := "Online"
 
 	reader := bufio.NewReader(os.Stdin)
@@ -36,6 +37,15 @@ func main() {
 	}
 
 	showTaskGreeting(username, dailyLimit)
+
+	// Load saved tasks from the file
+
+	tasks, err := storage.Load(dataFile)
+	if err != nil {
+		fmt.Println("Error: could not load tasks:", err)
+		return
+	}
+	nextID := nextTaskID(tasks)
 
 	// Main application loop
 
@@ -72,6 +82,7 @@ func main() {
 				fmt.Println("Error:", err)
 				break
 			}
+
 			tasks, err = services.CreateTask(tasks, title, priority, dailyLimit, nextID)
 			if err != nil {
 				fmt.Println("Error:", err)
@@ -79,6 +90,7 @@ func main() {
 			}
 			nextID++
 			fmt.Println("Task created successfully!")
+			saveTasks(dataFile, tasks)
 
 		case "5":
 			viewTasks(tasks)
@@ -89,12 +101,14 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
+
 			tasks, err = services.DeleteTask(tasks, id)
 			if err != nil {
 				fmt.Println("Error:", err)
 				break
 			}
-			fmt.Println("task deleted")
+			fmt.Println("Task deleted.")
+			saveTasks(dataFile, tasks)
 
 		case "7":
 			keyword, err := getTaskTitle(reader, "Search keyword: ")
@@ -102,9 +116,10 @@ func main() {
 				fmt.Println("Invalid keyword:", err)
 				break
 			}
+
 			matches := services.SearchTasks(tasks, keyword)
 			if len(matches) == 0 {
-				fmt.Println("no matching tasks")
+				fmt.Println("No matching tasks.")
 				break
 			}
 			for _, t := range matches {
@@ -117,12 +132,14 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
+
 			err = services.MarkTaskDone(tasks, id)
 			if err != nil {
 				fmt.Println("Error:", err)
 				break
 			}
-			fmt.Println("test marked as done")
+			fmt.Println("Task marked as done.")
+			saveTasks(dataFile, tasks)
 
 		case "9":
 			id, err := getTaskNumber(reader)
@@ -130,7 +147,8 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
-			newTitle, err := getTaskTitle(reader, "Enter the new title")
+
+			newTitle, err := getTaskTitle(reader, "Enter the new title: ")
 			if err != nil {
 				fmt.Println("Error:", err)
 				break
@@ -142,6 +160,8 @@ func main() {
 				break
 			}
 			fmt.Println("Task updated successfully!")
+			saveTasks(dataFile, tasks)
+
 		case "10":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
@@ -275,7 +295,7 @@ func showDailyCapacity(tasks []models.Task, dailyLimit int) {
 	fmt.Println("Tasks Created:", len(tasks))
 	fmt.Println("Remaining Capacity:", remaining)
 
-	if remaining == 0 {
+	if remaining <= 0 {
 		fmt.Println("You have reached your daily task limit!")
 	} else {
 		fmt.Println("You can create", remaining, "more tasks.")
@@ -305,6 +325,8 @@ func calculateRemaining(limit int, total int) int {
 
 }
 
+// Display all tasks
+
 func viewTasks(tasks []models.Task) {
 
 	if len(tasks) == 0 {
@@ -323,6 +345,33 @@ func viewTasks(tasks []models.Task) {
 func printTask(t models.Task) {
 
 	fmt.Println("ID", t.ID, "["+t.Status+"]", "("+t.Priority+")", t.Title)
+
+}
+
+// Work out the next free ID: one more than the highest ID in use
+
+func nextTaskID(tasks []models.Task) int {
+
+	highest := 0
+
+	for _, t := range tasks {
+		if t.ID > highest {
+			highest = t.ID
+		}
+	}
+
+	return highest + 1
+
+}
+
+// Save tasks to the file; on failure print a warning and carry on
+
+func saveTasks(path string, tasks []models.Task) {
+
+	err := storage.Save(path, tasks)
+	if err != nil {
+		fmt.Println("Warning: could not save tasks:", err)
+	}
 
 }
 

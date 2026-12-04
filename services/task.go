@@ -32,7 +32,7 @@ func MarkTaskDone(tasks []models.Task, id int) error {
 	for i := range tasks {
 		if tasks[i].ID == id {
 			if tasks[i].Status == "done" {
-				return fmt.Errorf("The task %d already done.", id)
+				return fmt.Errorf("task %d is already done", id)
 			} else {
 				tasks[i].MarkDone()
 				return nil
