@@ -102,12 +102,12 @@ func main() {
 				fmt.Println("Invalid keyword:", err)
 				break
 			}
-			matches:=services.SearchTasks(tasks, keyword)
-			if len(matches)==0{
+			matches := services.SearchTasks(tasks, keyword)
+			if len(matches) == 0 {
 				fmt.Println("no matching tasks")
 				break
 			}
-			for _, t:=ranfe matches{
+			for _, t := range matches {
 				printTask(t)
 			}
 
@@ -383,8 +383,6 @@ func getPriority(reader *bufio.Reader) (string, error) {
 }
 
 // Search tasks by keyword (case-insensitive)
-
-
 
 // Mark the task with the given ID as done
 
