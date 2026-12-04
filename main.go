@@ -2,6 +2,7 @@ package main
 
 import (
 	"NEXUS/models"
+	"NEXUS/services"
 	"bufio"
 	"fmt"
 	"os"
@@ -87,7 +88,12 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
-			tasks = deleteTask(tasks, id)
+			tasks, err = services.DeleteTask(tasks, id)
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
+			}
+			fmt.Println("task deleted")
 
 		case "7":
 			keyword, err := getTaskTitle(reader, "Search keyword: ")
@@ -379,23 +385,6 @@ func getPriority(reader *bufio.Reader) (string, error) {
 	default:
 		return "", fmt.Errorf("invalid priority: please enter low, medium or high")
 	}
-
-}
-
-// Delete the task with the given ID
-
-func deleteTask(tasks []models.Task, id int) []models.Task {
-
-	for i, t := range tasks {
-		if t.ID == id {
-			tasks = append(tasks[:i], tasks[i+1:]...)
-			fmt.Println("Task deleted.")
-			return tasks
-		}
-	}
-
-	fmt.Println("No task found with that ID.")
-	return tasks
 
 }
 
