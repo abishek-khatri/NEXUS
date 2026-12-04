@@ -130,11 +130,18 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
-			tasks, err = updateTask(reader, tasks, id)
+			newTitle, err := getTaskTitle(reader, "Enter the new title")
 			if err != nil {
 				fmt.Println("Error:", err)
+				break
 			}
 
+			err = services.RenameTasks(tasks, id, newTitle)
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
+			}
+			fmt.Println("Task updated successfully!")
 		case "10":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
@@ -379,32 +386,5 @@ func getPriority(reader *bufio.Reader) (string, error) {
 	default:
 		return "", fmt.Errorf("invalid priority: please enter low, medium or high")
 	}
-
-}
-
-// Search tasks by keyword (case-insensitive)
-
-// Mark the task with the given ID as done
-
-// Change the title of the task with the given ID
-
-func updateTask(reader *bufio.Reader, tasks []models.Task, id int) ([]models.Task, error) {
-
-	for i := range tasks {
-		if tasks[i].ID == id {
-
-			newTitle, err := getTaskTitle(reader, "Enter the new title: ")
-			if err != nil {
-				return tasks, err
-			}
-
-			tasks[i].Rename(newTitle)
-			fmt.Println("Task updated successfully!")
-			return tasks, nil
-		}
-	}
-
-	fmt.Println("No task found with that ID.")
-	return tasks, nil
 
 }

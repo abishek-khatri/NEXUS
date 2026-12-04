@@ -57,3 +57,18 @@ func SearchTasks(tasks []models.Task, keyword string) []models.Task {
 
 	return matches
 }
+
+func RenameTasks(tasks []models.Task, id int, newTitle string) error {
+	newTitle = strings.TrimSpace(newTitle)
+	if newTitle == "" {
+		return fmt.Errorf("task title cannot be empty")
+	}
+	for i := range tasks {
+		if tasks[i].ID == id {
+			tasks[i].Rename(newTitle)
+			return nil
+		}
+	}
+
+	return fmt.Errorf("no task found with ID %d", id)
+}
