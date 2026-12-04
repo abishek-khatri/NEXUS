@@ -72,12 +72,13 @@ func main() {
 				fmt.Println("Error:", err)
 				break
 			}
-
-			before := len(tasks)
-			tasks = createTask(tasks, title, priority, dailyLimit, nextID)
-			if len(tasks) > before {
-				nextID++
+			tasks, err = services.CreateTask(tasks, title, priority, dailyLimit, nextID)
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
 			}
+			nextID++
+			fmt.Println("Task created successfully!")
 
 		case "5":
 			viewTasks(tasks)
@@ -101,7 +102,14 @@ func main() {
 				fmt.Println("Invalid keyword:", err)
 				break
 			}
-			searchTasks(tasks, keyword)
+			matches:=services.SearchTasks(tasks, keyword)
+			if len(matches)==0{
+				fmt.Println("no matching tasks")
+				break
+			}
+			for _, t:=ranfe matches{
+				printTask(t)
+			}
 
 		case "8":
 			id, err := getTaskNumber(reader)
@@ -109,7 +117,12 @@ func main() {
 				fmt.Println("Invalid input. Enter a valid number.")
 				break
 			}
-			markTaskDone(tasks, id)
+			err = services.MarkTaskDone(tasks, id)
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
+			}
+			fmt.Println("test marked as done")
 
 		case "9":
 			id, err := getTaskNumber(reader)
@@ -285,25 +298,6 @@ func calculateRemaining(limit int, total int) int {
 
 }
 
-// Create a task and return the updated slice
-
-func createTask(tasks []models.Task, title string, priority string, dailyLimit int, id int) []models.Task {
-
-	if len(tasks) >= dailyLimit {
-		fmt.Println("Daily task limit reached!")
-		return tasks
-	}
-
-	newTask := models.Task{ID: id, Title: title, Status: "pending", Priority: priority}
-	tasks = append(tasks, newTask)
-
-	fmt.Println("Task created successfully!")
-	return tasks
-
-}
-
-// Display all tasks
-
 func viewTasks(tasks []models.Task) {
 
 	if len(tasks) == 0 {
@@ -390,43 +384,9 @@ func getPriority(reader *bufio.Reader) (string, error) {
 
 // Search tasks by keyword (case-insensitive)
 
-func searchTasks(tasks []models.Task, keyword string) {
 
-	keyword = strings.ToLower(strings.TrimSpace(keyword))
-	found := false
-
-	for _, t := range tasks {
-		if strings.Contains(strings.ToLower(t.Title), keyword) {
-			printTask(t)
-			found = true
-		}
-	}
-
-	if !found {
-		fmt.Println("No matching tasks.")
-	}
-
-}
 
 // Mark the task with the given ID as done
-
-func markTaskDone(tasks []models.Task, id int) {
-
-	for i := range tasks {
-		if tasks[i].ID == id {
-			if tasks[i].Status == "done" {
-				fmt.Println("The task is already done.")
-			} else {
-				tasks[i].MarkDone()
-				fmt.Println("Task marked as done.")
-			}
-			return
-		}
-	}
-
-	fmt.Println("No task found with that ID.")
-
-}
 
 // Change the title of the task with the given ID
 
