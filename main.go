@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -71,6 +72,11 @@ func main() {
 			showDailyCapacity(tasks, dailyLimit)
 
 		case "4":
+			err := services.CheckLimit(tasks, dailyLimit)
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
+			}
 			title, err := getTaskTitle(reader, "Enter task title: ")
 			if err != nil {
 				fmt.Println("Error:", err)
@@ -104,7 +110,11 @@ func main() {
 
 			tasks, err = services.DeleteTask(tasks, id)
 			if err != nil {
-				fmt.Println("Error:", err)
+				if errors.Is(err, services.ErrTaskNotFound) {
+					fmt.Println("No task with that ID. Choose option 5 to see the IDs.")
+				} else {
+					fmt.Println("Error:", err)
+				}
 				break
 			}
 			fmt.Println("Task deleted.")

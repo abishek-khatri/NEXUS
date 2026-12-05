@@ -16,12 +16,16 @@ func DeleteTask(tasks []models.Task, id int) ([]models.Task, error) {
 	return tasks, fmt.Errorf("no task found with ID %d", id)
 
 }
-
-func CreateTask(tasks []models.Task, title string, priority string, dailyLimit int, id int) ([]models.Task, error) {
+func CheckLimit(tasks []models.Task, dailyLimit int) error {
 
 	if len(tasks) >= dailyLimit {
-		return tasks, fmt.Errorf("daily limit reached")
+		return ErrLimitReached
+	} else {
+		return nil
 	}
+}
+
+func CreateTask(tasks []models.Task, title string, priority string, dailyLimit int, id int) ([]models.Task, error) {
 	newTask := models.Task{ID: id, Title: title, Status: "pending", Priority: priority}
 	return append(tasks, newTask), nil
 
@@ -32,7 +36,7 @@ func MarkTaskDone(tasks []models.Task, id int) error {
 	for i := range tasks {
 		if tasks[i].ID == id {
 			if tasks[i].Status == "done" {
-				return fmt.Errorf("task %d is already done", id)
+				return ErrAlreadyDone
 			} else {
 				tasks[i].MarkDone()
 				return nil
@@ -61,7 +65,7 @@ func SearchTasks(tasks []models.Task, keyword string) []models.Task {
 func RenameTasks(tasks []models.Task, id int, newTitle string) error {
 	newTitle = strings.TrimSpace(newTitle)
 	if newTitle == "" {
-		return fmt.Errorf("task title cannot be empty")
+		return ErrEmptyTitle
 	}
 	for i := range tasks {
 		if tasks[i].ID == id {
@@ -70,5 +74,5 @@ func RenameTasks(tasks []models.Task, id int, newTitle string) error {
 		}
 	}
 
-	return fmt.Errorf("no task found with ID %d", id)
+	return fmt.Errorf("task %d %w", id, ErrTaskNotFound)
 }
