@@ -13,7 +13,7 @@ func DeleteTask(tasks []models.Task, id int) ([]models.Task, error) {
 
 		}
 	}
-	return tasks, fmt.Errorf("no task found with ID %d", id)
+	return tasks, fmt.Errorf("task %d: %w", id, ErrTaskNotFound)
 
 }
 func CheckLimit(tasks []models.Task, dailyLimit int) error {
