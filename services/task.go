@@ -47,6 +47,12 @@ func MarkTaskDone(tasks []models.Task, id int) error {
 	return fmt.Errorf("No task found with that ID %d", id)
 
 }
+func ValidatePriority(p string)error{
+	if p=="low"||p=="medium"||p=="high"{
+		return nil
+	}
+	return ErrInvalidPriority
+}
 
 func SearchTasks(tasks []models.Task, keyword string) []models.Task {
 	keyword = strings.ToLower(strings.TrimSpace(keyword))
