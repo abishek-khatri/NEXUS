@@ -77,6 +77,7 @@ func main() {
 				fmt.Println("Error:", err)
 				break
 			}
+
 			title, err := getTaskTitle(reader, "Enter task title: ")
 			if err != nil {
 				fmt.Println("Error:", err)
@@ -84,6 +85,12 @@ func main() {
 			}
 
 			priority, err := getPriority(reader)
+			if err != nil {
+				fmt.Println("Error:", err)
+				break
+			}
+
+			err = services.ValidatePriority(priority)
 			if err != nil {
 				fmt.Println("Error:", err)
 				break
@@ -285,10 +292,12 @@ func showSystemStatus(appName string, version string, status string, tasks []mod
 
 func showTaskSummary(tasks []models.Task, dailyLimit int) {
 
-	remaining := calculateRemaining(dailyLimit, len(tasks))
+	pending := services.CountPending(tasks)
+	remaining := calculateRemaining(dailyLimit, pending)
 
 	fmt.Println("\n========== TASK SUMMARY ==========")
 	fmt.Println("Total tasks:", len(tasks))
+	fmt.Println("Pending tasks:", pending)
 	fmt.Println("Daily Limit:", dailyLimit)
 	fmt.Println("Remaining tasks:", remaining)
 
@@ -298,11 +307,12 @@ func showTaskSummary(tasks []models.Task, dailyLimit int) {
 
 func showDailyCapacity(tasks []models.Task, dailyLimit int) {
 
-	remaining := calculateRemaining(dailyLimit, len(tasks))
+	pending := services.CountPending(tasks)
+	remaining := calculateRemaining(dailyLimit, pending)
 
 	fmt.Println("\n========== DAILY CAPACITY ==========")
 	fmt.Println("Daily Limit:", dailyLimit)
-	fmt.Println("Tasks Created:", len(tasks))
+	fmt.Println("Pending tasks:", pending)
 	fmt.Println("Remaining Capacity:", remaining)
 
 	if remaining <= 0 {
@@ -329,9 +339,9 @@ func showTaskGreeting(username string, dailyLimit int) {
 
 // Calculate remaining capacity
 
-func calculateRemaining(limit int, total int) int {
+func calculateRemaining(limit int, used int) int {
 
-	return limit - total
+	return limit - used
 
 }
 
@@ -426,7 +436,7 @@ func getTaskNumber(reader *bufio.Reader) (int, error) {
 
 }
 
-// Get and validate a priority (low, medium or high)
+// Read a priority; the rule for valid values lives in services.ValidatePriority
 
 func getPriority(reader *bufio.Reader) (string, error) {
 
@@ -437,13 +447,6 @@ func getPriority(reader *bufio.Reader) (string, error) {
 		return "", err
 	}
 
-	input = strings.ToLower(strings.TrimSpace(input))
-
-	switch input {
-	case "low", "medium", "high":
-		return input, nil
-	default:
-		return "", fmt.Errorf("invalid priority: please enter low, medium or high")
-	}
+	return strings.ToLower(strings.TrimSpace(input)), nil
 
 }
