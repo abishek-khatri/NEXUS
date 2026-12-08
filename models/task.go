@@ -7,9 +7,9 @@ type Task struct {
 	Priority string `json:"priority"`
 }
 
-// MarkDone changes the task's status to "done".
+// MarkDone changes the task's status to done.
 func (t *Task) MarkDone() {
-	t.Status = "done"
+	t.Status = StatusDone
 }
 
 // Rename changes the task's title.
