@@ -1,0 +1,46 @@
+package storage
+
+import (
+	"NEXUS/models"
+	"database/sql"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
+)
+
+func OpenDB(url string) (*sql.DB, error) {
+	db, err := sql.Open("pgx", url)
+	if err != nil {
+		return nil, err
+	}
+	err = db.Ping()
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return db, nil
+
+}
+
+func ListTasks(db *sql.DB) ([]models.Task, error) {
+	rows, err := db.Query("SELECT id,title,status,priority FROM tasks ORDER BY id")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	tasks := []models.Task{}
+
+	for rows.Next() {
+		var t models.Task
+		err := rows.Scan(&t.ID, &t.Title, &t.Status, &t.Priority)
+		if err != nil {
+			return nil, err
+		}
+		tasks = append(tasks, t)
+
+	}
+	err = rows.Err()
+	if err != nil {
+		return nil, err
+	}
+	return tasks, nil
+}
