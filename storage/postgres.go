@@ -61,7 +61,7 @@ func InsertTask(db *sql.DB, title string, priority string) (int, error) {
 }
 
 func DeleteTask(db *sql.DB, id int) error {
-	result, err := db.Exec("DELETE FROM books WHERE id = $1", id)
+	result, err := db.Exec("DELETE FROM tasks WHERE id = $1", id)
 	if err != nil {
 		return err
 	}
