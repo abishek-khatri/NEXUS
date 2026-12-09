@@ -4,8 +4,13 @@ import (
 	"NEXUS/models"
 	"database/sql"
 
+	"errors"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
+
+// ErrNotFound is returned when no task matches the given ID.
+var ErrNotFound = errors.New("task not found")
 
 func OpenDB(url string) (*sql.DB, error) {
 	db, err := sql.Open("pgx", url)
@@ -66,7 +71,39 @@ func DeleteTask(db *sql.DB, id int) error {
 		return err
 	}
 	if n == 0 {
-		return ErrTaskNotFound
+		return ErrNotFound
 	}
+	return nil
+}
+
+func UpdateTitle(db *sql.DB, id int, title string) error {
+	result, err := db.Exec("UPDATE tasks SET title = $1 WHERE id = $2", title, id)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+func UpdateStatus(db *sql.DB, id int, status string) error {
+	result, err := db.Exec("UPDATE tasks SET status = $1 WHERE id = $2", status, id)
+	if err != nil {
+		return err
+	}
+
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if n == 0 {
+		return ErrNotFound
+	}
+
 	return nil
 }
