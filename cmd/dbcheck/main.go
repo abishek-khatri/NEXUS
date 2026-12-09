@@ -23,6 +23,14 @@ func main() {
 
 	fmt.Println("Connected to PostgreSQL.")
 
+	tasks, err := storage.InsertTask(db, "task from Go", "low")
+	if err != nil {
+		fmt.Println("Error: couldnt insert into the task", err)
+		return
+	} else {
+		fmt.Println("Inserted task with ID:%d", tasks.ID)
+	}
+
 	tasks, err := storage.ListTasks(db)
 	if err != nil {
 		fmt.Println("Error: could not list tasks:", err)

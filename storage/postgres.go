@@ -44,3 +44,13 @@ func ListTasks(db *sql.DB) ([]models.Task, error) {
 	}
 	return tasks, nil
 }
+
+func InsertTask(db *sql.DB, title string, priority string) (int, error) {
+	var id int
+
+	err := db.QueryRow("INSERT INTO tasks(title,priority) VALUES($1,$2)  RETURNING id", title, priority).Scan(&id)
+	if err != nil {
+		return 0, err
+	}
+	return id, nil
+}
