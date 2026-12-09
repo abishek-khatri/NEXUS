@@ -54,3 +54,19 @@ func InsertTask(db *sql.DB, title string, priority string) (int, error) {
 	}
 	return id, nil
 }
+
+func DeleteTask(db *sql.DB, id int) error {
+	result, err := db.Exec("DELETE FROM books WHERE id = $1", id)
+	if err != nil {
+		return err
+	}
+
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return ErrTaskNotFound
+	}
+	return nil
+}
