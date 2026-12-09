@@ -107,3 +107,49 @@ func UpdateStatus(db *sql.DB, id int, status string) error {
 
 	return nil
 }
+
+// SearchTasks returns the tasks whose title contains the keyword, ignoring case.
+func SearchTasks(db *sql.DB, keyword string) ([]models.Task, error) {
+	pattern := "%" + keyword + "%"
+
+	rows, err := db.Query(
+		"SELECT id, title, status, priority FROM tasks WHERE title ILIKE $1 ORDER BY id",
+		pattern,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	tasks := []models.Task{}
+
+	for rows.Next() {
+		var t models.Task
+
+		err := rows.Scan(&t.ID, &t.Title, &t.Status, &t.Priority)
+		if err != nil {
+			return nil, err
+		}
+
+		tasks = append(tasks, t)
+	}
+
+	err = rows.Err()
+	if err != nil {
+		return nil, err
+	}
+
+	return tasks, nil
+}
+
+// CountPending returns how many tasks are still pending.
+func CountPending(db *sql.DB) (int, error) {
+	var count int
+
+	err := db.QueryRow("SELECT COUNT(*) FROM tasks WHERE status = $1", "pending").Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
