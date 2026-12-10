@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"NEXUS/models"
+	"github.com/stretchr/testify/assert"
+	"models"
 )
 
 // newTask builds a small task for use in tests.
@@ -94,4 +96,73 @@ func TestDeleteTask(t *testing.T) {
 			t.Errorf("got %d tasks, want 2", len(got))
 		}
 	})
+}
+
+func TestCheckCanMarkDone(t *testing.T) {
+	type testCase struct {
+		Name string
+
+		T models.Task
+
+		ExpectedError error
+	}
+
+	validate := func(t *testing.T, tc *testCase) {
+		t.Run(tc.Name, func(t *testing.T) {
+			actualError := CheckCanMarkDone(tc.T)
+
+			assert.Equal(t, tc.ExpectedError, actualError)
+		})
+	}
+
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+}
+
+func TestCheckLimit(t *testing.T) {
+	type testCase struct {
+		Name string
+
+		Pending    int
+		DailyLimit int
+
+		ExpectedError error
+	}
+
+	validate := func(t *testing.T, tc *testCase) {
+		t.Run(tc.Name, func(t *testing.T) {
+			actualError := CheckLimit(tc.Pending, tc.DailyLimit)
+
+			assert.Equal(t, tc.ExpectedError, actualError)
+		})
+	}
+
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
+	validate(t, &testCase{})
 }
