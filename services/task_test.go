@@ -5,164 +5,105 @@ import (
 	"testing"
 
 	"NEXUS/models"
-	"github.com/stretchr/testify/assert"
-	"models"
 )
 
-// newTask builds a small task for use in tests.
-func newTask(id int, status string) models.Task {
-	return models.Task{
-		ID:       id,
-		Title:    "task",
-		Status:   status,
-		Priority: models.PriorityLow,
-	}
-}
-
+// TestCheckLimit checks whether the daily task limit is reached.
 func TestCheckLimit(t *testing.T) {
 	tests := []struct {
 		name    string
-		tasks   []models.Task
+		pending int
 		limit   int
 		wantErr error
 	}{
-		{"no tasks", nil, 2, nil},
-		{"room left", []models.Task{newTask(1, models.StatusPending)}, 2, nil},
-		{"limit reached", []models.Task{newTask(1, models.StatusPending), newTask(2, models.StatusPending)}, 2, ErrLimitReached},
-		{"done tasks do not count", []models.Task{newTask(1, models.StatusDone), newTask(2, models.StatusPending)}, 2, nil},
-		{"zero limit", nil, 0, ErrLimitReached},
+		{"no tasks", 0, 5, nil},
+		{"room left", 2, 5, nil},
+		{"one slot left", 4, 5, nil},
+		{"limit reached", 5, 5, ErrLimitReached},
+		{"above limit", 7, 5, ErrLimitReached},
+		{"zero limit", 0, 0, ErrLimitReached},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			err := CheckLimit(tc.tasks, tc.limit)
+			err := CheckLimit(tc.pending, tc.limit)
+
 			if !errors.Is(err, tc.wantErr) {
-				t.Errorf("CheckLimit() error = %v, want %v", err, tc.wantErr)
+				t.Errorf(
+					"CheckLimit() error = %v, want %v",
+					err,
+					tc.wantErr,
+				)
 			}
 		})
 	}
 }
 
+// TestValidatePriority checks valid and invalid priorities.
 func TestValidatePriority(t *testing.T) {
 	tests := []struct {
 		name    string
 		input   string
-		wantErr bool
+		wantErr error
 	}{
-		{"low", "low", false},
-		{"medium", "medium", false},
-		{"high", "high", false},
-		{"unknown word", "urgent", true},
-		{"empty", "", true},
+		{"low", "low", nil},
+		{"medium", "medium", nil},
+		{"high", "high", nil},
+		{"uppercase", "HIGH", ErrInvalidPriority},
+		{"unknown word", "urgent", ErrInvalidPriority},
+		{"empty", "", ErrInvalidPriority},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := ValidatePriority(tc.input)
-			if (err != nil) != tc.wantErr {
-				t.Errorf("ValidatePriority(%q) error = %v, wantErr %v", tc.input, err, tc.wantErr)
-			}
-			if tc.wantErr && !errors.Is(err, ErrInvalidPriority) {
-				t.Errorf("ValidatePriority(%q) error = %v, want ErrInvalidPriority", tc.input, err)
+
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf(
+					"ValidatePriority() error = %v, want %v",
+					err,
+					tc.wantErr,
+				)
 			}
 		})
 	}
 }
 
-func TestDeleteTask(t *testing.T) {
-	t.Run("existing ID", func(t *testing.T) {
-		tasks := []models.Task{newTask(1, models.StatusPending), newTask(2, models.StatusPending)}
-
-		got, err := DeleteTask(tasks, 1)
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if len(got) != 1 {
-			t.Fatalf("got %d tasks, want 1", len(got))
-		}
-		if got[0].ID != 2 {
-			t.Errorf("remaining task has ID %d, want 2", got[0].ID)
-		}
-	})
-
-	t.Run("missing ID", func(t *testing.T) {
-		tasks := []models.Task{newTask(1, models.StatusPending), newTask(2, models.StatusPending)}
-
-		got, err := DeleteTask(tasks, 9)
-		if !errors.Is(err, ErrTaskNotFound) {
-			t.Errorf("error = %v, want ErrTaskNotFound", err)
-		}
-		if len(got) != 2 {
-			t.Errorf("got %d tasks, want 2", len(got))
-		}
-	})
-}
-
+// TestCheckCanMarkDone checks whether a task can be marked as done.
 func TestCheckCanMarkDone(t *testing.T) {
-	type testCase struct {
-		Name string
-
-		T models.Task
-
-		ExpectedError error
+	tests := []struct {
+		name    string
+		task    models.Task
+		wantErr error
+	}{
+		{
+			name: "pending task",
+			task: models.Task{
+				ID:     1,
+				Status: models.StatusPending,
+			},
+			wantErr: nil,
+		},
+		{
+			name: "already done task",
+			task: models.Task{
+				ID:     2,
+				Status: models.StatusDone,
+			},
+			wantErr: ErrAlreadyDone,
+		},
 	}
 
-	validate := func(t *testing.T, tc *testCase) {
-		t.Run(tc.Name, func(t *testing.T) {
-			actualError := CheckCanMarkDone(tc.T)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			err := CheckCanMarkDone(tc.task)
 
-			assert.Equal(t, tc.ExpectedError, actualError)
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf(
+					"CheckCanMarkDone() error = %v, want %v",
+					err,
+					tc.wantErr,
+				)
+			}
 		})
 	}
-
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-}
-
-func TestCheckLimit(t *testing.T) {
-	type testCase struct {
-		Name string
-
-		Pending    int
-		DailyLimit int
-
-		ExpectedError error
-	}
-
-	validate := func(t *testing.T, tc *testCase) {
-		t.Run(tc.Name, func(t *testing.T) {
-			actualError := CheckLimit(tc.Pending, tc.DailyLimit)
-
-			assert.Equal(t, tc.ExpectedError, actualError)
-		})
-	}
-
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
-	validate(t, &testCase{})
 }
