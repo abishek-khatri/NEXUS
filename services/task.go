@@ -19,10 +19,16 @@ func CountPending(tasks []models.Task) int {
 
 	return count
 }
+func CheckCanMarkDone(t models.Task) error {
+	if t.Status == models.StatusDone {
+		return fmt.Errorf("task %d: %w", t.ID, ErrAlreadyDone)
+	}
+	return nil
+}
 
 // CheckLimit returns ErrLimitReached when the pending tasks fill the daily limit.
-func CheckLimit(tasks []models.Task, dailyLimit int) error {
-	if CountPending(tasks) >= dailyLimit {
+func CheckLimit(pending int, dailyLimit int) error {
+	if pending >= dailyLimit {
 		return ErrLimitReached
 	}
 	return nil
