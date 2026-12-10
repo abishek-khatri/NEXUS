@@ -11,3 +11,4 @@
 | Count pending | CountPending      | SELECT COUNT(*) FROM tasks WHERE status = 'pending'; |
 
 `$1`, `$2` are placeholders. Go will fill them with real values when it runs the query.
+![alt text](image.png)

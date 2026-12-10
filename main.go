@@ -41,13 +41,12 @@ func main() {
 
 	// Load saved tasks from the file
 
-	tasks, err := storage.Load(dataFile)
+	db, err := storage.OpenDB()
 	if err != nil {
-		fmt.Println("Error: could not load tasks:", err)
+		fmt.Println("Error: could not connect to database:", err)
 		return
 	}
-	nextID := nextTaskID(tasks)
-
+	defer db.Close()
 	// Main application loop
 
 	for {
@@ -103,7 +102,6 @@ func main() {
 			}
 			nextID++
 			fmt.Println("Task created successfully!")
-			saveTasks(dataFile, tasks)
 
 		case "5":
 			viewTasks(tasks)
@@ -365,33 +363,6 @@ func viewTasks(tasks []models.Task) {
 func printTask(t models.Task) {
 
 	fmt.Println("ID", t.ID, "["+t.Status+"]", "("+t.Priority+")", t.Title)
-
-}
-
-// Work out the next free ID: one more than the highest ID in use
-
-func nextTaskID(tasks []models.Task) int {
-
-	highest := 0
-
-	for _, t := range tasks {
-		if t.ID > highest {
-			highest = t.ID
-		}
-	}
-
-	return highest + 1
-
-}
-
-// Save tasks to the file; on failure print a warning and carry on
-
-func saveTasks(path string, tasks []models.Task) {
-
-	err := storage.Save(path, tasks)
-	if err != nil {
-		fmt.Println("Warning: could not save tasks:", err)
-	}
 
 }
 
