@@ -14,23 +14,23 @@ import (
 )
 
 func main() {
-
 	const appName = "NEXUS"
 	const version = "1.0.0"
-	const dataFile = "tasks.json"
 
 	status := "Online"
-
 	reader := bufio.NewReader(os.Stdin)
 
+	// 1. Display welcome screen.
 	showWelcome(appName, version)
 
+	// 2. Get username.
 	username, err := getUsername(reader)
 	if err != nil {
 		fmt.Println("Error:", err)
 		return
 	}
 
+	// 3. Get daily task limit.
 	dailyLimit, err := getDailyLimit(reader)
 	if err != nil {
 		fmt.Println("Error:", err)
@@ -39,18 +39,26 @@ func main() {
 
 	showTaskGreeting(username, dailyLimit)
 
-	// Load saved tasks from the file
+	// 4. Get database URL from environment variable.
+	dbURL := os.Getenv("DATABASE_URL")
 
-	db, err := storage.OpenDB()
+	if dbURL == "" {
+		fmt.Println("Error: DATABASE_URL environment variable is not set.")
+		return
+	}
+
+	// 5. Connect to PostgreSQL.
+	db, err := storage.OpenDB(dbURL)
 	if err != nil {
 		fmt.Println("Error: could not connect to database:", err)
 		return
 	}
 	defer db.Close()
-	// Main application loop
 
+	fmt.Println("Connected to PostgreSQL successfully!")
+
+	// 6. Main application loop.
 	for {
-
 		showMenu()
 
 		choice, err := getChoice(reader)
@@ -61,17 +69,51 @@ func main() {
 
 		switch choice {
 
+		// 1. View system status.
 		case "1":
-			showSystemStatus(appName, version, status, tasks)
+			tasks, err := storage.ListTasks(db)
+			if err != nil {
+				fmt.Println("Error retrieving tasks:", err)
+				break
+			}
 
+			showSystemStatus(appName, version, status, len(tasks))
+
+		// 2. View task summary.
 		case "2":
-			showTaskSummary(tasks, dailyLimit)
+			tasks, err := storage.ListTasks(db)
+			if err != nil {
+				fmt.Println("Error retrieving tasks:", err)
+				break
+			}
 
+			pending, err := storage.CountPending(db)
+			if err != nil {
+				fmt.Println("Error counting pending tasks:", err)
+				break
+			}
+
+			showTaskSummary(len(tasks), pending, dailyLimit)
+
+		// 3. View daily capacity.
 		case "3":
-			showDailyCapacity(tasks, dailyLimit)
+			pending, err := storage.CountPending(db)
+			if err != nil {
+				fmt.Println("Error counting pending tasks:", err)
+				break
+			}
 
+			showDailyCapacity(pending, dailyLimit)
+
+		// 4. Create a task.
 		case "4":
-			err := services.CheckLimit(tasks, dailyLimit)
+			pending, err := storage.CountPending(db)
+			if err != nil {
+				fmt.Println("Error counting pending tasks:", err)
+				break
+			}
+
+			err = services.CheckLimit(pending, dailyLimit)
 			if err != nil {
 				fmt.Println("Error:", err)
 				break
@@ -95,36 +137,45 @@ func main() {
 				break
 			}
 
-			tasks, err = services.CreateTask(tasks, title, priority, dailyLimit, nextID)
+			_, err = storage.InsertTask(db, title, priority)
 			if err != nil {
-				fmt.Println("Error:", err)
+				fmt.Println("Error creating task:", err)
 				break
 			}
-			nextID++
+
 			fmt.Println("Task created successfully!")
 
+		// 5. View all tasks.
 		case "5":
+			tasks, err := storage.ListTasks(db)
+			if err != nil {
+				fmt.Println("Error retrieving tasks:", err)
+				break
+			}
+
 			viewTasks(tasks)
 
+		// 6. Delete a task.
 		case "6":
 			id, err := getTaskNumber(reader)
 			if err != nil {
-				fmt.Println("Invalid input. Enter a valid number.")
+				fmt.Println("Invalid input:", err)
 				break
 			}
 
-			tasks, err = services.DeleteTask(tasks, id)
+			err = storage.DeleteTask(db, id)
 			if err != nil {
-				if errors.Is(err, services.ErrTaskNotFound) {
+				if errors.Is(err, storage.ErrNotFound) {
 					fmt.Println("No task with that ID. Choose option 5 to see the IDs.")
 				} else {
-					fmt.Println("Error:", err)
+					fmt.Println("Error deleting task:", err)
 				}
 				break
 			}
-			fmt.Println("Task deleted.")
-			saveTasks(dataFile, tasks)
 
+			fmt.Println("Task deleted successfully!")
+
+		// 7. Search tasks.
 		case "7":
 			keyword, err := getTaskTitle(reader, "Search keyword: ")
 			if err != nil {
@@ -132,34 +183,56 @@ func main() {
 				break
 			}
 
-			matches := services.SearchTasks(tasks, keyword)
+			matches, err := storage.SearchTasks(db, keyword)
+			if err != nil {
+				fmt.Println("Error searching tasks:", err)
+				break
+			}
+
 			if len(matches) == 0 {
 				fmt.Println("No matching tasks.")
 				break
 			}
-			for _, t := range matches {
-				printTask(t)
-			}
 
+			viewTasks(matches)
+
+		// 8. Mark a task as done.
 		case "8":
 			id, err := getTaskNumber(reader)
 			if err != nil {
-				fmt.Println("Invalid input. Enter a valid number.")
+				fmt.Println("Invalid input:", err)
 				break
 			}
 
-			err = services.MarkTaskDone(tasks, id)
+			task, err := storage.GetTask(db, id)
+			if err != nil {
+				if errors.Is(err, storage.ErrNotFound) {
+					fmt.Println("No task with that ID.")
+				} else {
+					fmt.Println("Error retrieving task:", err)
+				}
+				break
+			}
+
+			err = services.CheckCanMarkDone(task)
 			if err != nil {
 				fmt.Println("Error:", err)
 				break
 			}
-			fmt.Println("Task marked as done.")
-			saveTasks(dataFile, tasks)
 
+			err = storage.UpdateStatus(db, id, models.StatusDone)
+			if err != nil {
+				fmt.Println("Error updating task:", err)
+				break
+			}
+
+			fmt.Println("Task marked as done!")
+
+		// 9. Update a task title.
 		case "9":
 			id, err := getTaskNumber(reader)
 			if err != nil {
-				fmt.Println("Invalid input. Enter a valid number.")
+				fmt.Println("Invalid input:", err)
 				break
 			}
 
@@ -169,14 +242,26 @@ func main() {
 				break
 			}
 
-			err = services.RenameTasks(tasks, id, newTitle)
+			// Check whether the task exists.
+			_, err = storage.GetTask(db, id)
 			if err != nil {
-				fmt.Println("Error:", err)
+				if errors.Is(err, storage.ErrNotFound) {
+					fmt.Println("No task with that ID.")
+				} else {
+					fmt.Println("Error retrieving task:", err)
+				}
 				break
 			}
-			fmt.Println("Task updated successfully!")
-			saveTasks(dataFile, tasks)
 
+			err = storage.UpdateTitle(db, id, newTitle)
+			if err != nil {
+				fmt.Println("Error updating task:", err)
+				break
+			}
+
+			fmt.Println("Task updated successfully!")
+
+		// 10. Exit.
 		case "10":
 			fmt.Println("Shutting down NEXUS...")
 			fmt.Println("Goodbye,", username)
@@ -184,28 +269,22 @@ func main() {
 
 		default:
 			fmt.Println("Invalid choice. Try again.")
-
 		}
 	}
 }
 
-// Display welcome screen
-
+// Display welcome screen.
 func showWelcome(appName string, version string) {
-
 	fmt.Println("===============================")
 	fmt.Println("         ", appName)
 	fmt.Println("   PERSONAL COMMAND CENTER")
 	fmt.Println("===============================")
 	fmt.Println("Version:", version)
 	fmt.Println("===============================")
-
 }
 
-// Get username
-
+// Get username.
 func getUsername(reader *bufio.Reader) (string, error) {
-
 	fmt.Print("Enter your name: ")
 
 	input, err := reader.ReadString('\n')
@@ -214,13 +293,10 @@ func getUsername(reader *bufio.Reader) (string, error) {
 	}
 
 	return strings.TrimSpace(input), nil
-
 }
 
-// Get daily task limit
-
+// Get daily task limit.
 func getDailyLimit(reader *bufio.Reader) (int, error) {
-
 	fmt.Print("Enter your daily task limit: ")
 
 	input, err := reader.ReadString('\n')
@@ -238,13 +314,10 @@ func getDailyLimit(reader *bufio.Reader) (int, error) {
 	}
 
 	return limit, nil
-
 }
 
-// Display menu
-
+// Display menu.
 func showMenu() {
-
 	fmt.Println("\n========== NEXUS MENU ==========")
 	fmt.Println("1. View system status")
 	fmt.Println("2. View task summary")
@@ -256,13 +329,10 @@ func showMenu() {
 	fmt.Println("8. Mark a task as done")
 	fmt.Println("9. Update a task title")
 	fmt.Println("10. Exit")
-
 }
 
-// Read menu choice
-
+// Read menu choice.
 func getChoice(reader *bufio.Reader) (string, error) {
-
 	fmt.Print("Enter your choice: ")
 
 	choice, err := reader.ReadString('\n')
@@ -271,41 +341,30 @@ func getChoice(reader *bufio.Reader) (string, error) {
 	}
 
 	return strings.TrimSpace(choice), nil
-
 }
 
-// Display system status
-
-func showSystemStatus(appName string, version string, status string, tasks []models.Task) {
-
+// Display system status.
+func showSystemStatus(appName string, version string, status string, total int) {
 	fmt.Println("\n========== SYSTEM STATUS ==========")
 	fmt.Println("Application:", appName)
 	fmt.Println("Version:", version)
 	fmt.Println("Status:", status)
-	fmt.Println("Total tasks:", len(tasks))
-
+	fmt.Println("Total tasks:", total)
 }
 
-// Display task summary
-
-func showTaskSummary(tasks []models.Task, dailyLimit int) {
-
-	pending := services.CountPending(tasks)
+// Display task summary.
+func showTaskSummary(total int, pending int, dailyLimit int) {
 	remaining := calculateRemaining(dailyLimit, pending)
 
 	fmt.Println("\n========== TASK SUMMARY ==========")
-	fmt.Println("Total tasks:", len(tasks))
+	fmt.Println("Total tasks:", total)
 	fmt.Println("Pending tasks:", pending)
 	fmt.Println("Daily Limit:", dailyLimit)
 	fmt.Println("Remaining tasks:", remaining)
-
 }
 
-// Display daily capacity
-
-func showDailyCapacity(tasks []models.Task, dailyLimit int) {
-
-	pending := services.CountPending(tasks)
+// Display daily capacity.
+func showDailyCapacity(pending int, dailyLimit int) {
 	remaining := calculateRemaining(dailyLimit, pending)
 
 	fmt.Println("\n========== DAILY CAPACITY ==========")
@@ -318,11 +377,10 @@ func showDailyCapacity(tasks []models.Task, dailyLimit int) {
 	} else {
 		fmt.Println("You can create", remaining, "more tasks.")
 	}
-
 }
 
+// Display greeting.
 func showTaskGreeting(username string, dailyLimit int) {
-
 	fmt.Println("Hello,", username)
 
 	if dailyLimit == 0 {
@@ -332,21 +390,15 @@ func showTaskGreeting(username string, dailyLimit int) {
 	} else {
 		fmt.Println("You have a busy day ahead!")
 	}
-
 }
 
-// Calculate remaining capacity
-
+// Calculate remaining capacity.
 func calculateRemaining(limit int, used int) int {
-
 	return limit - used
-
 }
 
-// Display all tasks
-
+// Display all tasks.
 func viewTasks(tasks []models.Task) {
-
 	if len(tasks) == 0 {
 		fmt.Println("No tasks yet.")
 		return
@@ -355,21 +407,15 @@ func viewTasks(tasks []models.Task) {
 	for _, t := range tasks {
 		printTask(t)
 	}
-
 }
 
-// Print one task on a single line
-
+// Print one task on a single line.
 func printTask(t models.Task) {
-
 	fmt.Println("ID", t.ID, "["+t.Status+"]", "("+t.Priority+")", t.Title)
-
 }
 
-// Get a line of text (task title or keyword)
-
+// Get a line of text (task title or keyword).
 func getTaskTitle(reader *bufio.Reader, prompt string) (string, error) {
-
 	fmt.Print(prompt)
 
 	input, err := reader.ReadString('\n')
@@ -384,13 +430,10 @@ func getTaskTitle(reader *bufio.Reader, prompt string) (string, error) {
 	}
 
 	return input, nil
-
 }
 
-// Get a task ID from the user
-
+// Get a task ID from the user.
 func getTaskNumber(reader *bufio.Reader) (int, error) {
-
 	fmt.Print("Enter the task ID: ")
 
 	input, err := reader.ReadString('\n')
@@ -404,13 +447,10 @@ func getTaskNumber(reader *bufio.Reader) (int, error) {
 	}
 
 	return number, nil
-
 }
 
-// Read a priority; the rule for valid values lives in services.ValidatePriority
-
+// Read a priority.
 func getPriority(reader *bufio.Reader) (string, error) {
-
 	fmt.Print("Enter priority (low, medium, high): ")
 
 	input, err := reader.ReadString('\n')
@@ -419,5 +459,4 @@ func getPriority(reader *bufio.Reader) (string, error) {
 	}
 
 	return strings.ToLower(strings.TrimSpace(input)), nil
-
 }
