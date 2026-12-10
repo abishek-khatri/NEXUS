@@ -75,6 +75,17 @@ func DeleteTask(db *sql.DB, id int) error {
 	}
 	return nil
 }
+func GetTask(db *sql.DB, id int) (models.Task, error) {
+	var t models.Task
+	err := db.QueryRow("SELECT id, title, status, priority FROM tasks WHERE id = $1", id).Scan(&t.ID, &t.Title, &t.Status, &t.Priority)
+	if errors.Is(err, sql.ErrNoRows) {
+		return models.Task{}, ErrNotFound
+	}
+	if err != nil {
+		return models.Task{}, err
+	}
+	return t, nil
+}
 
 func UpdateTitle(db *sql.DB, id int, title string) error {
 	result, err := db.Exec("UPDATE tasks SET title = $1 WHERE id = $2", title, id)
