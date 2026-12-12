@@ -157,7 +157,8 @@ func SearchTasks(db *sql.DB, keyword string) ([]models.Task, error) {
 func CountPending(db *sql.DB) (int, error) {
 	var count int
 
-	err := db.QueryRow("SELECT COUNT(*) FROM tasks WHERE status = $1", models.StatusPending).Scan(&count)	if err != nil {
+	err := db.QueryRow("SELECT COUNT(*) FROM tasks WHERE status = $1", models.StatusPending).Scan(&count)
+	if err != nil {
 		return 0, err
 	}
 
