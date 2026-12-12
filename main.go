@@ -228,7 +228,7 @@ func main() {
 
 			fmt.Println("Task marked as done!")
 
-		// 9. Update a task title.
+			// 9. Update a task title.
 		case "9":
 			id, err := getTaskNumber(reader)
 			if err != nil {
@@ -242,25 +242,17 @@ func main() {
 				break
 			}
 
-			// Check whether the task exists.
-			_, err = storage.GetTask(db, id)
+			err = storage.UpdateTitle(db, id, newTitle)
 			if err != nil {
 				if errors.Is(err, storage.ErrNotFound) {
-					fmt.Println("No task with that ID.")
+					fmt.Println("No task with that ID. Choose option 5 to see the IDs.")
 				} else {
-					fmt.Println("Error retrieving task:", err)
+					fmt.Println("Error updating task:", err)
 				}
 				break
 			}
 
-			err = storage.UpdateTitle(db, id, newTitle)
-			if err != nil {
-				fmt.Println("Error updating task:", err)
-				break
-			}
-
 			fmt.Println("Task updated successfully!")
-
 		// 10. Exit.
 		case "10":
 			fmt.Println("Shutting down NEXUS...")

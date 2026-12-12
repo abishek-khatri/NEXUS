@@ -15,9 +15,9 @@ func printTask(t models.Task) {
 }
 
 func main() {
-	url := os.Getenv("NEXUS_DB_URL")
+	url := os.Getenv("DATABASE_URL")
 	if url == "" {
-		fmt.Println("Error: set the NEXUS_DB_URL environment variable first")
+		fmt.Println("Error: set the DATABASE_URL environment variable first")
 		return
 	}
 
